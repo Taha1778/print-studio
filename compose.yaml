@@ -1,0 +1,76 @@
+services:
+  dashboard:
+    build:
+      context: .
+      args:
+        INSTALL_AGY: ${INSTALL_AGY:-true}
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:${DASHBOARD_PORT:-8765}:8765"
+    environment:
+      STUDIO_REQUIRE_AUTH: ${STUDIO_REQUIRE_AUTH:-true}
+      STUDIO_DATABASE_PATH: /app/data/studio.sqlite3
+      STUDIO_EXCEL_SYNC: ${STUDIO_EXCEL_SYNC:-true}
+      AGY_ENABLED: ${AGY_ENABLED:-false}
+      STUDIO_USERNAME: ${STUDIO_USERNAME:-owner}
+      STUDIO_PASSWORD: ${STUDIO_PASSWORD:-}
+      STUDIO_DRIVE_FILE_ID: ${STUDIO_DRIVE_FILE_ID:?Set STUDIO_DRIVE_FILE_ID in .env}
+      STUDIO_DRIVE_SERVICE_ACCOUNT_B64: ${STUDIO_DRIVE_SERVICE_ACCOUNT_B64:-}
+      STUDIO_ALLOWED_HOSTS: ${STUDIO_ALLOWED_HOSTS:-127.0.0.1:8765,localhost:8765}
+      STUDIO_ALLOWED_ORIGINS: ${STUDIO_ALLOWED_ORIGINS:-http://127.0.0.1:8765,http://localhost:8765}
+      INSTAGRAM_ACCOUNT_ID: ${INSTAGRAM_ACCOUNT_ID:-}
+      INSTAGRAM_APP_ID: ${INSTAGRAM_APP_ID:-}
+      INSTAGRAM_ACCESS_TOKEN: ${INSTAGRAM_ACCESS_TOKEN:-}
+      INSTAGRAM_APP_SECRET: ${INSTAGRAM_APP_SECRET:-}
+      INSTAGRAM_VERIFY_TOKEN: ${INSTAGRAM_VERIFY_TOKEN:-}
+      INSTAGRAM_GRAPH_VERSION: ${INSTAGRAM_GRAPH_VERSION:-v25.0}
+      INSTAGRAM_LIVE_SEND: ${INSTAGRAM_LIVE_SEND:-false}
+      INSTAGRAM_TEST_RECIPIENT_IDS: ${INSTAGRAM_TEST_RECIPIENT_IDS:-}
+      INSTAGRAM_AI_AUTO_REPLY_TEST_ONLY: ${INSTAGRAM_AI_AUTO_REPLY_TEST_ONLY:-false}
+    volumes:
+      - ${STUDIO_DATA_DIR:-./data}:/app/data
+      - ${AGY_HOME_DIR:-./agy-home}:/home/app/.gemini
+    mem_limit: 700m
+    memswap_limit: 1900m
+    security_opt:
+      - no-new-privileges:true
+  flowplan:
+    build:
+      context: .
+      dockerfile: flowplan/Dockerfile
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:${FLOWPLAN_PORT:-8766}:8766"
+    environment:
+      FLOWPLAN_STATE_PATH: /data/flowplan_state.json
+      FLOWPLAN_DASHBOARD_URL: ${FLOWPLAN_DASHBOARD_URL:-http://localhost:8765/}
+    volumes:
+      - ${FLOWPLAN_DATA_DIR:-./data/flowplan}:/data
+    mem_limit: 400m
+    memswap_limit: 800m
+    security_opt:
+      - no-new-privileges:true
+  cloudflared:
+    image: cloudflare/cloudflared@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
+    profiles: [tunnel]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      dashboard:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+  tests:
+    profiles: [test]
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    network_mode: none
+    environment:
+      PYTHON_DOTENV_DISABLED: "1"
+    tmpfs:
+      - /tmp

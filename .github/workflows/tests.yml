@@ -1,0 +1,28 @@
+name: Tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f Dockerfile.test -t studio-tests .
+      - run: docker run --rm --network none studio-tests
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: playwright install --with-deps chromium
+      - run: |
+          python tests/browser_mobile_chat.py
+          python tests/browser_workflows.py
+          python tests/browser_edges.py
+          python tests/browser_database_sync.py
+          python tests/browser_tabs.py

@@ -1,0 +1,36 @@
+# Credentials and all runtime data
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+secrets/
+agy-home/
+data/
+LOGIN.txt
+*.pem
+*.key
+*service-account*.json
+*.sqlite*
+*.db
+*.db-*
+*.xlsx
+*.xlsm
+*.log
+# Generated artifacts
+.venv/
+__pycache__/
+*.py[cod]
+node_modules/
+playwright-report/
+test-results/
+outputs/
+.workbook_edit_temp/
+*.zip
+# Unused local references/prototypes; the deployed FlowPlan web adapter is included.
+.impeccable/
+pending-messaging/
+flowplan/*
+!flowplan/Dockerfile
+!flowplan/server.py
+!flowplan/public/

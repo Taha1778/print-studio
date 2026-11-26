@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1f302a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Print Studio">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icon-180-v3.png">
+  <title>Print Studio</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192-v3.png">
+  <link rel="stylesheet" href="/style.css?v=pwa-23">
+</head>
+<body>
+  <aside class="rail">
+    <a class="brand" href="#overview" aria-label="Print Studio overview">P<span aria-hidden="true">✳</span></a>
+    <nav id="page-nav" aria-label="Dashboard pages"><div class="rail-glass" aria-hidden="true"></div><a href="#overview" aria-label="Overview" title="Overview"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 10h18M10 10v11"/></svg><span>Overview</span></a><a href="#assistant" aria-label="Antigravity assistant" title="Antigravity assistant"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 3 2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6Z"/></svg><span>AI assistant</span></a><a href="#charts" aria-label="Charts" title="Charts"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16M6 15l4-5 4 3 5-8"/></svg><span>Charts</span></a><a href="#filament" aria-label="Filament inventory" title="Filament inventory"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg><span>Filament inventory</span></a><a href="#suppliers" aria-label="Supplier dues" title="Supplier dues"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16m-11 5h6"/></svg><span>Supplier dues</span></a><a href="#income" aria-label="Money in" title="Money in"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18m-5-5 5 5 5-5M4 6h4m8 0h4"/></svg><span>Money in</span></a><a href="#orders" aria-label="Orders & IDs" title="Orders & IDs"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 7 8-4 8 4v10l-8 4-8-4zm0 0 8 5 8-5m-8 5v9"/></svg><span>Orders & IDs</span></a><a href="#ledger" aria-label="Workbook tables" title="Workbook tables"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 10v10"/></svg><span>Workbook tables</span></a><a href="#equity" aria-label="Owner equity" title="Owner equity"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16M6 15V9m6 6V5m6 10v-4"/></svg><span>Owner equity</span></a></nav>
+    <button id="mobile-more" class="mobile-more" type="button" aria-label="More pages" aria-haspopup="menu" aria-controls="mobile-more-menu" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+      <span>More</span>
+    </button>
+    <div id="mobile-more-menu" role="menu" aria-label="More dashboard pages" hidden></div>
+  </aside>
+
+  <main>
+    <header>
+      <div>
+        <p class="eyebrow">Print Studio</p>
+        <h1 id="page-title" tabindex="-1">Business overview</h1>
+        <p id="page-sub" class="sub">Accrual accounting in EGP</p>
+      </div>
+      <div class="head-right">
+        <button id="connection" class="pill" type="button" aria-label="Reconnect records"><i></i> Connecting</button>
+        <a class="soft" href="/api/export" download>Export Excel</a>
+      </div>
+    </header>
+
+
+    <div id="sync-notice" class="sync-notice" role="status" hidden>
+      <span id="sync-notice-text"></span>
+      <button id="sync-review" class="soft" type="button" hidden>Review conflicts</button>
+    </div>
+
+    <section id="assistant" class="assistant" aria-labelledby="assistant-title">
+      <div class="spark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m12 3 2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6L12 3Z"/></svg>
+      </div>
+      <div class="ask-copy">
+        <h2 id="assistant-title">Draft a workbook entry</h2>
+        <p id="prompt-help">Describe a transaction. I’ll ask for any missing details.</p>
+        <span id="ai-status" role="status" aria-live="polite">Checking AI connection…</span>
+      </div>
+      <textarea id="prompt" rows="2" maxlength="4000" aria-label="Describe a transaction" aria-describedby="prompt-help ai-feedback" placeholder="I paid EGP 1,200 for two rolls of PLA today."></textarea>
+      <button id="ask" class="primary" type="button" disabled><span class="ask-spinner" aria-hidden="true"></span><span id="ask-label">Draft entry</span></button>
+      <button id="resume-chat" class="soft" type="button" hidden>Resume chat</button>
+      <p id="ai-feedback" class="ai-feedback" role="status" aria-live="polite" hidden></p>
+    </section>
+
+    <section class="metrics" id="metrics" aria-label="Financial figures"></section>
+
+    <section id="report-grid" class="grid" hidden aria-label="Financial reports">
+      <article class="panel trend" aria-labelledby="performance-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="performance-title">Monthly performance</h2>
+            <p>Revenue and net profit in EGP</p>
+          </div>
+          <div class="chart-controls">
+            <div class="month-picker">
+              <button id="chart-month-trigger" class="month-trigger" type="button" aria-haspopup="listbox" aria-controls="chart-month-menu" aria-expanded="false">All months <span aria-hidden="true">⌄</span></button>
+              <div id="chart-month-menu" class="month-menu" role="listbox" aria-label="Highlight a month" hidden></div>
+            </div>
+            <div class="chart-key" aria-label="Chart legend">
+            <span><i aria-hidden="true"></i> Revenue</span>
+            <span><i aria-hidden="true"></i> Net profit</span>
+            </div>
+          </div>
+        </div>
+        <div id="chart" class="chart"><div class="empty">Loading workbook figures…</div></div>
+      </article>
+      <article id="equity" class="panel equity" aria-labelledby="equity-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="equity-title">Owner equity</h2>
+            <p>Contributions, draws and earnings</p>
+          </div>
+          <button id="add-equity" class="soft" type="button">Add movement</button>
+        </div>
+        <div class="equity-total"><span>Closing equity</span><strong id="equity-total">—</strong></div>
+        <div id="equity-list" class="equity-list"><div class="empty small">Loading equity entries…</div></div>
+      </article>
+    </section>
+
+    <section id="insights" class="insights" hidden aria-label="Accounting charts"></section>
+
+    <section id="ledger" hidden class="panel records" aria-labelledby="ledger-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="ledger-title">Workbook tables</h2>
+        </div>
+        <button id="add-row" class="primary" type="button">New entry</button>
+      </div>
+      <div id="missing-record-help" class="missing-record-help" hidden>
+        <span>New filament type? Register it once, then record its first stock movement.</span>
+        <button id="add-filament" class="soft" type="button">Add new filament</button>
+      </div>
+      <div class="record-filter"><label for="record-search" class="sr-only">Find records</label><input id="record-search" type="search" placeholder="Search this table"><button id="clear-search" class="clear-search" type="button" aria-label="Clear search" hidden>×</button><span id="record-count" role="status"></span></div>
+      <div id="sheets" class="sheet-tabs"></div>
+      <p id="table-scroll-hint" class="table-scroll-hint" role="note" hidden><span aria-hidden="true">↔</span> Swipe or scroll sideways to see all columns</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Selected workbook table">
+        <table><caption class="sr-only" id="table-caption">Workbook records</caption><thead id="thead"></thead><tbody id="tbody"></tbody></table>
+      </div>
+      <div class="table-footer"><span id="page-summary" role="status"></span><div><label for="page-size">Rows</label> <select id="page-size"><option>25</option><option>50</option><option>100</option></select><button id="previous-page" class="soft" type="button" aria-label="Previous page">←</button><button id="next-page" class="soft" type="button" aria-label="Next page">→</button></div></div>
+    </section>
+    <section id="assistant-page" class="assistant-page" aria-label="Antigravity conversation" hidden>
+      <div class="chat-toolbar"><button id="new-chat" class="soft" type="button">＋ New chat</button></div>
+      <div id="chat-welcome" class="chat-welcome">
+        <div class="welcome-spark" aria-hidden="true">✧</div>
+        <h2>How can I help?</h2>
+
+      </div>
+      <div id="review-dialog" class="inline-conversation" hidden>
+        <h2 id="review-title" class="sr-only">Antigravity assistant</h2>
+        <p id="draft-intro" class="sr-only">I’ll ask follow-up questions if I need more details.</p>
+        <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-relevant="additions text"></div>
+      </div>
+      <div class="chat-bottom">
+        <div id="chat-composer" class="chat-composer">
+          <textarea id="chat-reply" rows="2" maxlength="4000" aria-label="Message Antigravity" placeholder="Message Antigravity…"></textarea>
+          <button id="chat-send" class="primary" type="button" aria-label="Send message"><span class="ask-spinner" aria-hidden="true"></span><span id="chat-send-label" aria-hidden="true">➤</span></button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="record-detail" aria-labelledby="record-detail-title">
+    <div class="dialog-head"><h2 id="record-detail-title">Record</h2><form method="dialog"><button class="soft" aria-label="Close record details">✕</button></form></div>
+    <dl id="record-detail-fields"></dl>
+  </dialog>
+  <dialog id="entry-dialog" aria-labelledby="form-title">
+    <form method="dialog" id="entry-form">
+      <div class="dialog-head">
+        <h2 id="form-title">New entry</h2>
+        <button class="icon" value="cancel" formnovalidate aria-label="Close entry form">×</button>
+      </div>
+      <div id="fields" class="fields"></div><p id="entry-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="soft" value="cancel" formnovalidate>Cancel</button>
+        <button id="save-entry" class="primary" value="default">Save entry</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="filament-dialog" aria-labelledby="filament-form-title">
+    <form method="dialog" id="filament-form">
+      <div class="dialog-head">
+        <div><h2 id="filament-form-title">Add a filament type</h2><p class="sub">Register the SKU and its first stock movement together.</p></div>
+        <button class="icon" value="cancel" formnovalidate aria-label="Close filament form">×</button>
+      </div>
+      <div id="filament-fields" class="fields">
+        <div class="field"><label for="filament-sku">Filament name / color</label><input id="filament-sku" name="sku" required placeholder="e.g. PLA Matte Olive"></div>
+        <div class="field"><label for="filament-description">Description (optional)</label><input id="filament-description" name="description" placeholder="Brand, finish, or supplier"></div>
+        <div class="field"><label for="filament-date">First movement date</label><input id="filament-date" name="date" type="date" required></div>
+        <div class="field"><label for="filament-movement">First movement</label><select id="filament-movement" name="movement" required><option>Purchase</option><option>Opening</option></select></div>
+        <div class="field"><label for="filament-quantity">Quantity (g)</label><input id="filament-quantity" name="quantity" type="number" min="0.01" step="0.01" required></div>
+        <div class="field"><label for="filament-cost">Cost (EGP per gram)</label><input id="filament-cost" name="unit_cost" type="number" min="0" step="0.0001" required></div>
+        <div class="field"><label for="filament-reference">Source reference (optional)</label><input id="filament-reference" name="reference" placeholder="Receipt or bill ID"></div>
+        <div class="field"><label for="filament-notes">Notes (optional)</label><input id="filament-notes" name="notes" placeholder="Any details to keep with this movement"></div>
+      </div>
+      <p class="sub filament-note">A purchase movement updates stock. Record the supplier bill separately in Supplier Dues → Costs &amp; Bills if one exists, using the inventory treatment so the purchase is not expensed twice.</p>
+      <div class="dialog-actions">
+        <button class="soft" value="cancel" formnovalidate>Cancel</button>
+        <button id="save-filament" class="primary" value="default">Add filament</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+  <dialog id="sync-dialog" aria-labelledby="sync-title">
+    <h2 id="sync-title">Spreadsheet sync details</h2>
+    <p id="sync-summary" role="status"></p>
+    <div id="sync-conflicts"></div>
+    <form method="dialog"><button class="soft">Close</button></form>
+  </dialog>
+  <script src="/sync.js?v=pwa-3" defer></script>
+  <script src="/app.js?v=pwa-23"></script>
+  <script src="/pwa.js?v=pwa-23" defer></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>Print Studio · Codebase map</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">P</span><div><p class="eyebrow">PRINT STUDIO</p><h1>Codebase map</h1></div></div>
+      <div class="top-actions"><a id="dashboard-link" href="http://localhost:8765/">Dashboard <span aria-hidden="true">↗</span></a><span id="save-state" role="status">Connecting…</span></div>
+    </header>
+    <section class="intro">
+      <div><p class="kicker">SYSTEM PLAN</p><h2 id="plan-title">Loading project map</h2><p id="plan-description">Following how the dashboard, records, integrations and deployment connect.</p></div>
+      <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Find a component" aria-label="Find a component"><kbd>/</kbd></label>
+    </section>
+    <section class="workspace" aria-label="Project dependency map">
+      <div class="board-panel">
+        <div class="board-toolbar"><span><i></i> Components <b id="node-count">—</b><span class="legend-arrow">→</span> depends on</span><div class="zoom-controls"><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-reset" aria-label="Reset view">Fit</button><button id="zoom-in" aria-label="Zoom in">+</button></div></div>
+        <div class="canvas" id="canvas" aria-label="Interactive dependency graph. Drag the background to move the map, drag cards to rearrange them, and select a card for details.">
+          <svg id="graph" viewBox="0 0 1800 680" role="img" aria-label="Print Studio component dependency graph">
+            <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#8ba59a"/></marker><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#8aa097" opacity=".12"/></pattern></defs>
+            <rect class="canvas-bg" x="-3000" y="-3000" width="8000" height="8000" fill="url(#dots)"/>
+            <g id="world"><g id="edges"></g><g id="nodes"></g></g>
+          </svg>
+          <div id="loading" class="loading"><span class="pulse"></span>Building the project map…</div>
+        </div>
+        <p class="board-hint">Drag the canvas to pan · Drag cards to arrange · Select a card to see what connects</p>
+      </div>
+      <aside class="inspector" id="inspector" aria-live="polite">
+        <div class="inspector-empty"><span class="inspect-icon">↗</span><p class="kicker">COMPONENT DETAILS</p><h2>Select a card</h2><p>See what it does, which files it touches, and the components it relies on.</p></div>
+      </aside>
+    </section>
+    <footer>Project structure reflects the current Print Studio codebase. Changes to card positions are saved separately from accounting records.</footer>
+  </main>
+</body>
+</html>
