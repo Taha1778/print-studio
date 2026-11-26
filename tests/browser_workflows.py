@@ -70,8 +70,8 @@ with sync_playwright() as p:
     expect(page.locator('#ai-feedback')).to_contain_text('Saved to Sales');assert len(posts[-1]['conversation'])==3
     page.get_by_role('button',name='View saved table').click();expect(page.locator('#table-caption')).to_have_text('Sales')
     print('PASS blank AI input, clarification, resume, conversation history, auto-save and saved table link')
-    mode['offline']=True;page.locator('#refresh').click();expect(page.locator('#connection')).to_contain_text('Offline');expect(page.locator('#last-sync')).to_contain_text('previously loaded')
-    mode['offline']=False;page.locator('#refresh').click();expect(page.locator('#connection')).to_contain_text('Records connected')
+    mode['offline']=True;page.locator('#connection').click();expect(page.locator('#connection')).to_contain_text('Offline');expect(page.locator('#connection')).to_have_attribute('title','Offline — showing previously loaded records')
+    mode['offline']=False;page.locator('#connection').click();expect(page.locator('#connection')).to_contain_text('Records connected')
     print('PASS Drive error and refresh recovery')
     for width,height in [(320,568),(390,844),(844,390),(768,1024),(1024,768),(1440,900)]:
         page.set_viewport_size({'width':width,'height':height})
