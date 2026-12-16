@@ -7,6 +7,7 @@ from io import BytesIO
 import openpyxl
 from sqlite_workbook import records, decode
 from drive_workbook import DriveSyncError
+from native_sheets import cell_value
 
 
 def rows(book):
@@ -18,9 +19,14 @@ def rows(book):
 
 
 def layout(book):
+    def header(sheet, row):
+        values = [cell_value(c) for c in sheet[row]]
+        while values and values[-1] is None:
+            values.pop()
+        return values
     return {
         'sheets': book.sheetnames,
-        'headers': {s.title: [[c.value for c in s[r]] for r in (6,24)] for s in book},
+        'headers': {s.title: [header(s,r) for r in (6,24)] for s in book},
         'names': {n: v.attr_text for n,v in book.defined_names.items()},
         'merged': {s.title: sorted(str(r) for r in s.merged_cells.ranges) for s in book},
     }
@@ -89,9 +95,9 @@ class WorkbookSync:
                 bl,ll,rl=layout(base),layout(local),layout(remote)
                 local_records,remote_records=records(local),records(remote)
                 if ll!=bl and rl!=bl and ll!=rl:
-                    raise DriveSyncError('Excel layout changed on both sides. Export the database and reconcile table layouts before syncing.')
+                    raise DriveSyncError('Spreadsheet layout changed on both sides. Export the database and reconcile table layouts before syncing.')
                 if local.sheetnames!=remote.sheetnames:
-                    raise DriveSyncError('Excel sheet names changed. Restore the original sheet names before syncing.')
+                    raise DriveSyncError('Spreadsheet sheet names changed. Restore the original sheet names before syncing.')
                 merged,conflicts=merge_rows(rows(base),rows(local),rows(remote),decisions)
                 if resolution:
                     token=resolution.get('token');choice=resolution.get('choice')
@@ -117,11 +123,16 @@ class WorkbookSync:
                         chosen[sheet][coordinate].data_type=kind
                 output=BytesIO();chosen.save(output);payload=output.getvalue()
                 desired=records(chosen)
+                if desired == remote_records and layout(chosen) == rl:
+                    payload = remote_payload  # Preserve Google-calculated formula caches.
                 # Record database changes first. A failed Drive write is safe to retry against the old baseline.
                 if desired!=local_records or layout(chosen)!=ll:
                     self.store.upload(payload,local_version)
                 if desired!=remote_records or layout(chosen)!=rl:
                     self.drive.upload(payload,remote_version)
+                if getattr(self.drive, "mime_type", None) == "application/vnd.google-apps.spreadsheet":
+                    _, calculated = self.drive.download()
+                    self.store.refresh_export_cache(calculated, self.store.download()[0])
                 with self.store.connect() as db:
                     db.execute("UPDATE sync_state SET baseline=?,last_sync=?,error=NULL,conflicts='[]',decisions='{}' WHERE id=1",
                                (payload,dt.datetime.now(dt.timezone.utc).isoformat()))

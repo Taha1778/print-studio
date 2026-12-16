@@ -7,9 +7,13 @@ from io import BytesIO
 from pathlib import Path
 import openpyxl
 from drive_workbook import DriveSyncError
+from customer_store import CustomerStore
+from native_sheets import cell_value
 
 
 def encode(value):
+    if isinstance(value, openpyxl.worksheet.formula.ArrayFormula):
+        value = value.text
     if isinstance(value, (dt.datetime, dt.date, dt.time)):
         return json.dumps({'type': type(value).__name__, 'value': value.isoformat()})
     return json.dumps({'type': 'value', 'value': value}, ensure_ascii=False)
@@ -23,7 +27,7 @@ def decode(value):
 
 
 def records(book):
-    return {(sheet.title, cell.coordinate): (encode(cell.value), cell.data_type)
+    return {(sheet.title, cell.coordinate): (encode(cell_value(cell)), cell.data_type)
             for sheet in book for row in sheet for cell in row if cell.value is not None}
 
 
@@ -39,6 +43,8 @@ class SQLiteWorkbook:
             if db.execute('PRAGMA quick_check').fetchone()[0] != 'ok':
                 raise DriveSyncError('Database integrity check failed.')
         self.backup('startup')
+        self.customer_store = CustomerStore(self.path)
+        self.customer_store.import_workbook()
 
     def connect(self):
         db = sqlite3.connect(self.path, timeout=30)
@@ -112,7 +118,21 @@ class SQLiteWorkbook:
                     else:
                         db.execute('INSERT OR REPLACE INTO cells VALUES(?,?,?,?)',(*key,*new))
                 db.execute('UPDATE workbook SET version=?,template=? WHERE id=1',(version+1,payload))
+                CustomerStore.sync_workbook(db)
             self.version, self.cached_bytes = str(version+1), payload
+
+    def refresh_export_cache(self, payload, expected_version):
+        """Keep Google's calculated formula caches without creating business edits."""
+        updated = records(openpyxl.load_workbook(BytesIO(payload)))
+        with self.lock, self.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            version = db.execute('SELECT version FROM workbook WHERE id=1').fetchone()[0]
+            stored = {(s,c):(v,t) for s,c,v,t in db.execute('SELECT sheet,coordinate,value,data_type FROM cells')}
+            if str(version) != str(expected_version) or stored != updated:
+                return False
+            db.execute('UPDATE workbook SET template=? WHERE id=1', (payload,))
+            self.version, self.cached_bytes = str(version), payload
+            return True
 
     def backup(self, reason):
         directory = self.path.parent / 'backups'

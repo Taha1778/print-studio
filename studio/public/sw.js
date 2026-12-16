@@ -1,14 +1,11 @@
-const SHELL_CACHE = 'print-studio-shell-v23';
+const SHELL_CACHE = 'print-studio-shell-v29';
+// Only static files from this release. Never cache API responses or query data.
 const SHELL_FILES = [
-  '/',
-  '/style.css?v=pwa-23',
-  '/app.js?v=pwa-23',
-  '/sync.js?v=pwa-3',
-  '/pwa.js?v=pwa-23',
-  '/manifest.webmanifest',
-  '/icon-180-v3.png',
-  '/icon-192-v3.png',
-  '/icon-512-v3.png'
+  '/', '/tracker.html', '/messages.html',
+  ...['style.css','viewport.js','app.js','sync.js','website-alerts.js','pwa.js',
+      'manifest.webmanifest','tracker.css','tracker.js','messages.css','messages.js']
+     .map(name => '/'+name+'?v=pwa-29'),
+  '/icon-180-v3.png', '/icon-192-v3.png'
 ];
 
 self.addEventListener('install', event => {
@@ -31,21 +28,48 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
-  // Accounting records and workbook exports are always fetched live, never cached.
-  if (url.pathname.startsWith('/api/')) return;
+  const path = url.pathname + url.search;
+  if (!SHELL_FILES.includes(path)) return;
+  const cached = caches.open(SHELL_CACHE).then(cache => cache.match(request));
+  const fetchAsset = async () => {
+    const response = await fetch(request, {cache:'no-cache'});
+    if (response.ok && response.type === 'basic') {
+      const cache = await caches.open(SHELL_CACHE);
+      await cache.put(request,response.clone()).catch(()=>{});
+    }
+    return response;
+  };
+  // Open the shell immediately and refresh HTML in the background.
+  if (request.mode === 'navigate') {
+    const update = fetchAsset();
+    event.waitUntil(update.then(()=>{},()=>{}));
+    event.respondWith(cached.then(hit => hit || update));
+  } else {
+    event.respondWith(cached.then(hit => hit || fetchAsset()));
+  }
+});
 
-  event.respondWith(
-    fetch(request, { cache: 'no-cache' }).then(response => {
-      if (response.ok && response.type === 'basic') {
-        const copy = response.clone();
-        caches.open(SHELL_CACHE).then(cache => cache.put(request, copy));
-      }
-      return response;
-    }).catch(async () => {
-      const cached = await caches.match(request);
-      if (cached) return cached;
-      if (request.mode === 'navigate') return caches.match('/');
-      return Response.error();
-    })
-  );
+// Payloads deliberately contain no names, files, addresses or prices.
+self.addEventListener('push', event => {
+ let data = {};
+ try { data = event.data?.json() || {}; } catch {}
+ const test = data.kind === 'test';
+ event.waitUntil(self.registration.showNotification(test ? 'Printing Dot · Test' : 'Printing Dot', {
+  body: test ? 'Notifications are working on this device.' : 'You have a new website order update. Open your dashboard to review it.',
+  tag: typeof data.tag === 'string' ? data.tag.slice(0,100) : 'website-order',
+  icon: '/icon-192-v3.png', data: {test}
+ }));
+});
+self.addEventListener('notificationclick', event => {
+ event.notification.close();
+ event.waitUntil((async () => {
+  const target = new URL(event.notification.data?.test ? '/#settings' : '/tracker.html', self.location.origin).href;
+  const clients = await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  for (const client of clients) {
+   if (new URL(client.url).origin === self.location.origin && 'focus' in client) {
+    await client.navigate(target); return client.focus();
+   }
+  }
+  return self.clients.openWindow(target);
+ })());
 });

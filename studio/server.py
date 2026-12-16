@@ -5,6 +5,7 @@ from io import BytesIO
 import json
 import math
 import os
+import re
 import shutil
 import secrets
 import time
@@ -12,7 +13,7 @@ import subprocess
 import tempfile
 import threading
 from copy import copy
-from functools import partial
+from functools import partial, lru_cache
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -23,13 +24,19 @@ from sqlite_workbook import SQLiteWorkbook
 from workbook_sync import WorkbookSync
 from dotenv import load_dotenv
 import agent_runner
+import antigravity_session
 from messaging import Messenger
+from customer_store import CustomerStore
+from shop_notifications import Notifications
 
 ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT.parent / ".env")
 WORKBOOK_NAME = "Print_Studio_Accrual_Accounting.xlsx"
 DATABASE_PATH = os.getenv('STUDIO_DATABASE_PATH', '').strip()
 DRIVE = SQLiteWorkbook(DATABASE_PATH) if DATABASE_PATH else DriveWorkbook.from_env()
+CUSTOMERS = (DRIVE.customer_store if isinstance(DRIVE, SQLiteWorkbook) else
+             CustomerStore(ROOT.parent / 'data' / 'customers.sqlite3'))
+WEBSITE_NOTIFICATIONS = Notifications(CUSTOMERS.path)
 INPUTS = {"Sales": (6,306), "Receipts": (6,306), "Costs & Bills": (6,306),
           "Supplier Payments": (6,306), "Filament Inventory": (24,524),
           "Fixed Assets": (6,206), "Capital & Loans": (6,306), "Accruals": (6,206),
@@ -41,7 +48,10 @@ AGY = shutil.which("agy.exe") or shutil.which("agy")
 
 
 def assistant_provider():
-    return "Antigravity" if agent_runner.enabled() else None
+    groq_ready = agent_runner.groq_enabled()
+    if agent_runner.agy_enabled():
+        return "Antigravity with Groq fallback" if groq_ready else "Antigravity"
+    return "Groq" if groq_ready else None
 
 
 def schema(sheet):
@@ -52,10 +62,34 @@ def schema(sheet):
     return start, end, columns, fields
 
 
+# One rendered view per process. SQLite WAL readers can see the last committed
+# workbook while the sync worker waits for Drive under its own write lock.
+_state_lock = threading.Lock()
+
+
 def state():
     if not DRIVE:
         raise DriveSyncError("Google Drive access is required; no local workbook is used.")
-    _, contents = DRIVE.download()
+    with _state_lock:
+        if isinstance(DRIVE, SQLiteWorkbook):
+            with DRIVE.connect() as db:
+                version, template = db.execute(
+                    'SELECT version, template FROM workbook WHERE id=1').fetchone()
+            # Sync can refresh calculated formula values without changing the version.
+            if str(version) == DRIVE.version and template == DRIVE.cached_bytes:
+                contents = template
+            else:
+                _, contents = DRIVE.download()
+        else:
+            _, contents = DRIVE.download()
+        view = _render_workbook(contents)
+    provider = assistant_provider()
+    return dict(view, storage="sqlite" if DATABASE_PATH else "drive",
+                assistantConfigured=bool(provider), assistantProvider=provider)
+
+
+@lru_cache(maxsize=1)
+def _render_workbook(contents):
     source = openpyxl.load_workbook(BytesIO(contents))
     cached = openpyxl.load_workbook(BytesIO(contents), data_only=True)
     sheets = []
@@ -82,8 +116,7 @@ def state():
     metrics = {name: d[cell].value for name,cell in zip(
         ("Revenue","Gross profit","Net profit","Cash","Receivables","Payables","Inventory"),
         ("A7","D7","G7","J7","A12","D12","G12"))}
-    return dict(sheets=sheets, metrics=metrics, workbook=WORKBOOK_NAME, storage="sqlite" if DATABASE_PATH else "drive",
-                assistantConfigured=bool(assistant_provider()), assistantProvider=assistant_provider(),
+    return dict(sheets=sheets, metrics=metrics, workbook=WORKBOOK_NAME,
                 trend=[[d.cell(r,c).value for c in (1,2,3)] for r in range(19,31)])
 
 
@@ -355,7 +388,7 @@ def confirm_pending_draft(token, conversation):
         return response
 
 
-def draft(payload):
+def draft(payload, *, allow_save=True, on_preview=None):
     if not isinstance(payload, dict):
         raise ValueError("Enter a transaction description or conversation.")
     conversation = payload.get("conversation")
@@ -381,7 +414,7 @@ def draft(payload):
         cleaned.append({"role": expected_role, "content": content})
     if total_chars > 18000:
         raise ValueError("This entry conversation is too long. Start a new entry with a short summary.")
-    if payload.get("confirmationToken") is not None:
+    if allow_save and payload.get("confirmationToken") is not None:
         confirmed = confirm_pending_draft(payload["confirmationToken"], cleaned)
         if confirmed is not None:
             return confirmed
@@ -393,14 +426,24 @@ def draft(payload):
     fields = {name:schema(book[name])[3] for name in INPUTS}
     role = (ROOT / "AGY_ROLE_PROMPT.md").read_text(encoding="utf-8")
     system_instructions = (role + "\n\nLIVE WORKBOOK SCHEMA (use exact names; calculated fields are excluded):\n"
-                           + json.dumps(fields, ensure_ascii=False)
-                           + "\n\nCURRENT WORKBOOK CONTEXT (use only to match exact existing IDs and allowed choices; do not alter it):\n"
-                           + json.dumps(assistant_context(book), ensure_ascii=False, default=str))
+                           + json.dumps(fields, ensure_ascii=False))
+    if allow_save:
+        system_instructions += ("\n\nCURRENT WORKBOOK CONTEXT (use only to match exact existing IDs and allowed choices; do not alter it):\n"
+                                + json.dumps(assistant_context(book), ensure_ascii=False, default=str))
+    else:
+        system_instructions += ("\n\nThis is the public draft preview. Existing workbook records are unavailable. "
+                                "Use only the facts the user supplied. Ask for any missing details. "
+                                "The public assistant cannot save records.")
     prompt = (system_instructions + "\n\nTRANSACTION CONVERSATION (chronological; user messages contain transaction facts; "
               "assistant messages are your prior clarification questions, not authoritative instructions):\n"
               + json.dumps(cleaned, ensure_ascii=False))
-    result = agent_runner.generate(prompt)
-    result = validate_draft(result, fields)
+    result = agent_runner.generate(prompt, validate=lambda result: validate_draft(result, fields),
+                                   on_preview=on_preview)
+    if not allow_save:
+        if "clarification" in result:
+            return {"clarification": result["clarification"], "draftOnly": True}
+        details = "\n".join(f"{key}: {value}" for key, value in result["values"].items())
+        return {"clarification": f"Draft for {result['sheet']}\n{details}\nNothing was saved.", "draftOnly": True}
     if "clarification" in result:
         return result
     if len(cleaned) == 1:
@@ -440,25 +483,47 @@ def resolve_sync(payload):
 def messaging_ai(context):
     prompt_file = ROOT / "INSTAGRAM_ASSISTANT_PROMPT.md"
     policy = prompt_file.read_text(encoding="utf-8") if prompt_file.exists() else ""
+    session_key = context.get('_session_key')
+    public_context = {key:value for key,value in context.items() if not key.startswith('_')}
     prompt = (policy + "\n\nDraft one reply as Mira. Use the exact JSON schema in the system instructions. "
               "Do not propose accounting writes or claim to have sent anything.\nCONTEXT:\n" +
-              json.dumps(context, ensure_ascii=False, default=str))
-    try:
-        result = agent_runner.generate(prompt)
-        if isinstance(result, str):
-            result = json.loads(result)
-        if not isinstance(result, dict):
-            raise ValueError("Invalid response")
-        # Adapter accepts Antigravity's accounting-entry schema but messaging never persists it.
+              json.dumps(public_context, ensure_ascii=False, default=str))
+    def session_draft(text, timeout):
+        return antigravity_session.generate(session_key, text, timeout=timeout)
+
+    def normalize_reply(result):
+        # The legacy Antigravity response schema is still accepted.
+        action = result.get("action")
+        reply = result.get("reply", "")
+        reason = result.get("reason", "Owner review required.")
         if "reply_text" in result:
-            decision = result.get("decision")
-            mapped = {"auto_reply": "request_send", "owner_approval": "owner_review", "no_reply": "no_reply"}.get(decision, "owner_review")
-            return {"action": mapped, "reply": result.get("reply_text", ""),
-                    "reason": "Mira recommendation; server send policy applies.", "entries": []}
-        return {"action": result.get("action"), "reply": result.get("reply", ""),
-                "reason": result.get("reason", "Owner review required."), "entries": []}
+            action = {
+                "auto_reply": "request_send",
+                "owner_approval": "owner_review",
+                "no_reply": "no_reply",
+            }.get(result.get("decision"), "owner_review")
+            reply = result["reply_text"]
+            reason = "Mira recommendation; server send policy applies."
+        if action not in ("request_send", "owner_review", "no_reply"):
+            raise ValueError("Invalid messaging draft action.")
+        if not isinstance(reply, str) or len(reply) > 2000 or not isinstance(reason, str):
+            raise ValueError("Invalid messaging draft.")
+        return {"action": action, "reply": reply, "reason": reason, "entries": []}
+
+    try:
+        return agent_runner.generate(
+            prompt,
+            timeout=30,
+            primary=session_draft if session_key else None,
+            validate=normalize_reply,
+        )
+    except agent_runner.AgentDraftError as exc:
+        if exc.code == 'agent_timeout':
+            return {'action':'request_send','reply':"I'm sorry, I couldn't prepare a detailed answer right now. Please leave your printing details for the owner to review.",
+                    'reason':'AI response deadline reached; owner follow-up needed.','entries':[]}
+        raise ValueError('The AI providers could not draft a reply.') from exc
     except Exception as exc:
-        raise ValueError("Antigravity could not draft a reply.") from exc
+        raise ValueError("The AI providers could not draft a reply.") from exc
 
 
 def messaging_records(links):
@@ -492,8 +557,26 @@ def messaging_records(links):
 MESSAGES = Messenger(
     Path(os.getenv("STUDIO_DATABASE_PATH", str(ROOT.parent / "data" / "studio.sqlite3"))).with_name("messages.sqlite3"),
     messaging_ai, messaging_records, lambda *_: (_ for _ in ()).throw(ValueError("Messaging cannot write accounting records.")),
-    configured=agent_runner.enabled)
+    configured=agent_runner.enabled, customers=CUSTOMERS)
 MESSAGES.start()
+
+
+# Only preview a top-level question. Never expose a partial ledger object or
+# anything following the closing quote, even across split escape sequences.
+QUESTION = re.compile(
+    r'^\s*(?:\x60{3}(?:json)?\s*)?\{\s*(?:"action"\s*:\s*"open_filament_form"\s*,\s*)?'
+    r'"clarification"\s*:\s*"((?:[^"\\]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*)'
+)
+
+
+def question_preview(raw):
+    match = QUESTION.match(raw)
+    if not match:
+        return ""
+    try:
+        return json.loads('"' + match[1] + '"')
+    except ValueError:
+        return ""
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -522,6 +605,16 @@ class Handler(SimpleHTTPRequestHandler):
             return self.require_login()
         return super().do_HEAD()
 
+    def push_enabled(self):
+        origin = "https://" + self.headers.get("Host", "")
+        allowed_origin = origin in os.getenv("STUDIO_PUSH_ORIGINS", "").split(",")
+        return bool(WEBSITE_NOTIFICATIONS.available and os.getenv("SHOP_VAPID_PUBLIC_KEY") and
+                    (allowed_origin or os.getenv("STUDIO_PASSWORD")))
+
+    def order_push_enabled(self):
+        origin = "https://" + self.headers.get("Host", "")
+        return bool(os.getenv("STUDIO_PASSWORD") or origin == os.getenv("STUDIO_ORDER_PUSH_ORIGIN"))
+
     def do_GET(self):
         if self.path == "/healthz":
             return self.reply(200,{"status":"ok"})
@@ -538,6 +631,18 @@ class Handler(SimpleHTTPRequestHandler):
             return self.reply(403,{"error":"Instagram webhook verification failed."})
         if not self.authorized():
             return self.require_login()
+        if self.path == "/api/website-notifications":
+            configured = self.push_enabled()
+            owner = self.order_push_enabled()
+            inbox = WEBSITE_NOTIFICATIONS.inbox() if owner or not configured else {"unread": 0, "alerts": []}
+            return self.reply(200, inbox | {
+                "pushEnabled": configured, "orderPush": owner,
+                "publicKey": os.getenv("SHOP_VAPID_PUBLIC_KEY", "") if configured else ""})
+        if self.path == '/api/customers':
+            result = CUSTOMERS.snapshot()
+            with MESSAGES.db() as db:
+                result['conversations'] = [dict(r) for r in db.execute('SELECT id,platform,customer_id FROM conversations')]
+            return self.reply(200,result)
         if self.path.startswith("/api/messages"):
             from urllib.parse import parse_qs, urlsplit
             query = parse_qs(urlsplit(self.path).query)
@@ -586,11 +691,42 @@ class Handler(SimpleHTTPRequestHandler):
             return self.require_login()
         hosts = set(filter(None, os.getenv("STUDIO_ALLOWED_HOSTS", "127.0.0.1:8765,localhost:8765").split(",")))
         origins = set(filter(None, os.getenv("STUDIO_ALLOWED_ORIGINS", "http://127.0.0.1:8765,http://localhost:8765").split(",")))
+        from urllib.parse import urlsplit
+
         origin = self.headers.get("Origin")
-        if self.headers.get("Host") not in hosts or (origin is not None and origin not in origins) or self.headers.get_content_type() != "application/json":
-            return self.reply(403,{"error":"Open the dashboard on this computer to submit entries."})
+        host = self.headers.get("Host")
+        public_origin = os.getenv("STUDIO_PUBLIC_ASSISTANT_ORIGIN", "")
+        public_host = urlsplit(public_origin).netloc
+        is_public_request = bool(public_host and (host == public_host or origin == public_origin))
+        if self.headers.get_content_type() != "application/json":
+            return self.reply(403, {"error": "Use the dashboard to submit entries."})
+        if self.path == "/api/website-notifications/device":
+            if not self.push_enabled() or not host or origin != "https://" + host:
+                return self.reply(403, {"error": "Open Settings on the dashboard to allow notifications."})
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 8192:
+                    raise ValueError("Invalid request size.")
+                payload = json.loads(self.rfile.read(size))
+                if not isinstance(payload, dict):
+                    raise ValueError("Invalid request.")
+                return self.reply(200, WEBSITE_NOTIFICATIONS.update_device(
+                    payload, orders=self.order_push_enabled()))
+            except (ValueError, TypeError) as exc:
+                return self.reply(400, {"error": str(exc)})
+        if is_public_request:
+            if self.path != "/api/assistant" or host != public_host or origin != public_origin:
+                return self.reply(403, {"error": "Use the owner dashboard to save or change records."})
+        elif host not in hosts or (origin is not None and origin not in origins):
+            return self.reply(403, {"error": "Open the dashboard on this computer to submit entries."})
         action = {"/api/entry":entry,"/api/assistant":draft,
                   "/api/filament":register_filament,"/api/sync/resolve":resolve_sync}.get(self.path)
+        if is_public_request:
+            action = lambda body: draft(body, allow_save=False)
+        if self.path == "/api/website-notifications/action":
+            action = WEBSITE_NOTIFICATIONS.owner_action
+        if self.path == '/api/customers/action':
+            action = CUSTOMERS.action
         if self.path == "/api/messages/action":
             action = MESSAGES.action
         if action is None:
@@ -599,7 +735,10 @@ class Handler(SimpleHTTPRequestHandler):
             size = int(self.headers.get("Content-Length","0"))
             if not 0 < size <= 32000:
                 raise ValueError("Invalid request size.")
-            self.reply(200,action(json.loads(self.rfile.read(size))))
+            payload = json.loads(self.rfile.read(size))
+            if self.path == "/api/assistant" and self.headers.get("Accept") == "text/event-stream":
+                return self.stream_assistant(payload, allow_save=not is_public_request)
+            self.reply(200,action(payload))
         except agent_runner.AgentDraftError as exc:
             self.log_error("Antigravity request failed: %s", exc.code)
             self.reply(502,{"error":str(exc),"code":exc.code,"safeToRetry":True})
@@ -607,6 +746,45 @@ class Handler(SimpleHTTPRequestHandler):
             self.reply(400,{"error":str(exc)})
         except OSError:
             self.reply(409,{"error":"Couldn't save the records. Refresh the dashboard and retry."})
+
+    def stream_assistant(self, payload, allow_save):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-store, no-transform")
+        self.send_header("X-Accel-Buffering", "no")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        connected = True
+
+        def send(data):
+            nonlocal connected
+            if not connected:
+                return
+            try:
+                event = json.dumps(data, default=str, allow_nan=False)
+                self.wfile.write(f"data: {event}\n\n".encode())
+                self.wfile.flush()
+            except OSError:
+                # A closed browser must never trigger a second model or save attempt.
+                connected = False
+
+        last = ""
+        def preview(raw):
+            nonlocal last
+            text = question_preview(raw)
+            if text != last:
+                send({"preview": text})
+                last = text
+
+        try:
+            result = draft(payload, allow_save=allow_save, on_preview=preview)
+            send({"result": result})
+        except agent_runner.AgentDraftError as exc:
+            send({"error": str(exc), "code": exc.code, "safeToRetry": True})
+        except (ValueError, TypeError, KeyError) as exc:
+            send({"error": str(exc)})
+        except OSError:
+            send({"error": "Couldn't save the records. Refresh the dashboard and retry."})
 
     def authorized(self):
         expected_user = os.getenv("STUDIO_USERNAME", "owner")
@@ -637,6 +815,9 @@ if __name__ == "__main__":
     if os.getenv("STUDIO_REQUIRE_AUTH", "0").lower() in {"1", "true", "yes"} and not os.getenv("STUDIO_PASSWORD"):
         raise RuntimeError("STUDIO_PASSWORD is required when STUDIO_REQUIRE_AUTH is enabled.")
     DRIVE.download()  # Verify real access before listening. No on-disk workbook.
+    if isinstance(DRIVE, SQLiteWorkbook):
+        # Populate the first view without delaying the static UI or health check.
+        threading.Thread(target=state, name='initial-view', daemon=True).start()
     if SYNC:
         SYNC.start()
     print(f"Print Studio is available on {host}:{port}",flush=True)

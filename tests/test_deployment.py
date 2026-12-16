@@ -11,9 +11,11 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'studio'))
 _test_data = tempfile.TemporaryDirectory(prefix='studio-tests-')
 atexit.register(_test_data.cleanup)
 from messaging import Messenger
+from customer_store import CustomerStore
 # Importing the server must never read the owner's .env or start a live worker.
 with patch.dict(os.environ, {'STUDIO_DRIVE_FILE_ID':'', 'STUDIO_DATABASE_PATH':'',
                             'STUDIO_EXCEL_SYNC':'false'}, clear=True), \
+     patch('customer_store.CustomerStore', return_value=CustomerStore(Path(_test_data.name)/'customers.sqlite3')), \
      patch('dotenv.load_dotenv'), patch.object(Messenger, 'start'), \
      patch.object(Path, 'with_name', return_value=Path(_test_data.name)/'messages.sqlite3'):
     server=importlib.import_module('server')
@@ -44,7 +46,7 @@ class DeploymentTests(unittest.TestCase):
             self.assertIn('read_file(*)',settings['permissions']['deny'])
             self.assertIn('command(*)',settings['permissions']['deny'])
             self.assertEqual(args[args.index('--effort')+1],'low')
-            self.assertEqual(args[args.index('--model')+1],'gemini-3.8-flash-low')
+            self.assertEqual(args[args.index('--model')+1],'gemini-4-hydrogen-low')
     def test_head_requires_login(self):
         handler=object.__new__(server.Handler)
         handler.authorized=lambda:False

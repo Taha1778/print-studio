@@ -22,15 +22,15 @@ with sync_playwright() as p:
    payload=route.request.post_data_json;resolutions.append(payload);status['conflicts']=[];route.fulfill(json={**status,'conflicts':[]})
   page.route('**/api/sync/resolve',resolve)
   page.route('**/api/assistant',lambda route:route.fulfill(json={'clarification':'What date was the purchase made?'}))
-  page.goto(f'http://127.0.0.1:{server.server_port}/#filament');expect(page.locator('#connection')).to_contain_text('Records connected');expect(page.get_by_role('button',name='Excel sync')).to_have_count(0)
+  page.goto(f'http://127.0.0.1:{server.server_port}/#filament');expect(page.locator('#records-state')).to_contain_text('Records connected');expect(page.get_by_role('button',name='Excel sync')).to_have_count(0)
   expect(page.locator('#thead button')).to_have_count(2);expect(page.locator('#thead svg')).to_have_count(0)
   sort=page.locator('#thead button').nth(1);sort.focus();sort.press('Enter');expect(page.locator('#thead th').nth(1)).to_have_attribute('aria-sort','ascending');expect(page.locator('#thead svg')).to_have_count(1)
   page.get_by_role('button',name='Review conflicts').click();expect(page.locator('#sync-dialog')).to_be_visible();expect(page.locator('#sync-conflicts')).to_contain_text('PLA Black')
   page.get_by_role('button',name='Keep Dashboard version').click();expect(page.locator('#sync-conflicts')).to_be_empty();assert resolutions[-1]=={'token':'test-conflict','choice':'database'}
   page.locator('#sync-dialog form button').click()
-  if width>768:page.locator('#page-nav a[aria-label="Overview"]').click()
+  if width>768:page.locator('#page-nav a[href="#overview"]').click()
   else:page.evaluate("location.hash='#overview'")
-  expect(page.locator('#page-title')).to_have_text('Business overview')
+  expect(page.locator('#page-title')).to_have_text('Overview')
   page.locator('#prompt').fill('I paid 1200 on two PLA spools');page.locator('#ask').click();expect(page.locator('#chat-log')).to_contain_text('What date was the purchase made?')
   assert not errors,errors
   overflow=page.evaluate('document.documentElement.scrollWidth > innerWidth');assert not overflow,(width,'horizontal overflow')

@@ -37,7 +37,7 @@ with sync_playwright() as p:
         elif path=='sync':route.fulfill(json={'enabled':False,'conflicts':[],'error':None})
         else:route.abort()
     page.route('**/api/**',api)
-    page.goto(PREVIEW_URL);expect(page.locator('#connection')).to_contain_text('Records connected')
+    page.goto(PREVIEW_URL);expect(page.locator('#records-state')).to_contain_text('Records connected')
     expect(page.locator('.metric')).to_have_count(7);expect(page.locator('#chart svg')).to_have_count(1);expect(page.locator('.insight-card')).to_have_count(3)
     print('PASS overview metrics and all charts')
     for route in ['charts','filament','suppliers','income','orders','ledger','equity','overview']:
@@ -70,12 +70,13 @@ with sync_playwright() as p:
     expect(page.locator('#ai-feedback')).to_contain_text('Saved to Sales');assert len(posts[-1]['conversation'])==3
     page.get_by_role('button',name='View saved table').click();expect(page.locator('#table-caption')).to_have_text('Sales')
     print('PASS blank AI input, clarification, resume, conversation history, auto-save and saved table link')
-    mode['offline']=True;page.locator('#connection').click();expect(page.locator('#connection')).to_contain_text('Offline');expect(page.locator('#connection')).to_have_attribute('title','Offline — showing previously loaded records')
-    mode['offline']=False;page.locator('#connection').click();expect(page.locator('#connection')).to_contain_text('Records connected')
+    page.locator('#settings-link').click();expect(page.locator('#settings-page')).to_be_visible()
+    mode['offline']=True;page.locator('#connection').click();expect(page.locator('#records-state')).to_contain_text('Offline');expect(page.locator('#records-state')).to_contain_text('cached records')
+    mode['offline']=False;page.locator('#connection').click();expect(page.locator('#records-state')).to_contain_text('Records connected')
     print('PASS Drive error and refresh recovery')
     for width,height in [(320,568),(390,844),(844,390),(768,1024),(1024,768),(1440,900)]:
         page.set_viewport_size({'width':width,'height':height})
-        for route in ['overview','assistant','ledger','filament','charts','equity']:
+        for route in ['overview','assistant','ledger','filament','charts','equity','settings']:
             page.evaluate('(route)=>{location.hash=route}',route);page.wait_for_timeout(100)
             overflow=page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
             assert not overflow,f'Page overflow at {width}x{height} {route}'

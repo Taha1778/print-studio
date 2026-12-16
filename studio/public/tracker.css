@@ -1,0 +1,37 @@
+.tracker header nav,.jump,.actions{display:flex;gap:8px;flex-wrap:wrap}
+.jump{justify-content:flex-start}
+#feedback:not(:empty){padding-top:14px}
+.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 16px;padding-block:24px;color:var(--muted);font-size:.9375rem}
+.summary strong{display:block;font-size:1.65rem;color:white}
+.tracker .panel{margin-bottom:20px}
+.tracker h2{margin-bottom:14px}
+.section-head{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.section-head h2{margin-right:auto;margin-bottom:0}
+.section-head input[type=search]{width:min(100%,315px)}
+.section-head select{width:auto}
+.tracker td{white-space:normal;min-width:125px;padding-block:14px;vertical-align:top}
+.tracker td:nth-child(4){min-width:210px}
+.tracker td small{color:var(--muted);display:block}
+.tracker td label+label,.tracker td button{margin-top:10px}
+.tracker td a{display:flex;align-items:center;min-height:44px}
+.tracker .forms{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.tracker form{display:grid;gap:14px;scroll-margin-top:72px}
+.tracker form+h2{margin-top:22px}
+.tracker form:target{outline:1px solid #888;outline-offset:8px;border-radius:9px}
+.tracker .actions{justify-content:end}
+@media(max-width:900px){
+ .tracker header{display:grid}
+ .tracker .forms{display:block}
+ .section-head h2,.section-head input[type=search]{width:100%}
+ .section-head select{flex:1}
+ .tracker table,.tracker tbody,.tracker tr,.tracker td{display:block;min-width:0}
+ .tracker thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .tracker tr{padding:14px 0;border-top:1px solid var(--line)}
+ .tracker td,.tracker td:nth-child(4){padding:5px 0;min-width:0;border:0;font-size:1rem}
+ .tracker td[data-label]::before{content:attr(data-label);display:block;color:#bfbfbf;font-size:.875rem}
+ .tracker .table-wrap{overflow:visible}
+ .tracker td:has(select){display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ .tracker td label+label{margin:0}
+}
+@media(max-width:600px){.summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:370px){.tracker td:has(select){grid-template-columns:1fr}}

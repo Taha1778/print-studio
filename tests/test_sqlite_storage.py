@@ -20,3 +20,15 @@ class SQLiteTests(unittest.TestCase):
  def test_missing_database_fails_closed(self):
   with tempfile.TemporaryDirectory() as directory:
    with self.assertRaises(DriveSyncError):SQLiteWorkbook(Path(directory)/'missing.sqlite3')
+
+ def test_calculated_cache_refresh_is_not_a_business_edit(self):
+  with tempfile.TemporaryDirectory() as directory:
+   book=openpyxl.Workbook();book.active['A1']='=1+2';out=BytesIO();book.save(out)
+   store=SQLiteWorkbook.initialize(Path(directory)/'studio.sqlite3',out.getvalue(),'test')
+   self.assertTrue(store.refresh_export_cache(out.getvalue(),'1'))
+   self.assertFalse(store.refresh_export_cache(out.getvalue(),'0'))
+   book.active['B1']='Unmerged remote edit';different=BytesIO();book.save(different)
+   self.assertFalse(store.refresh_export_cache(different.getvalue(),'1'))
+   with store.connect() as db:
+    self.assertEqual(db.execute('SELECT count(*) FROM audit').fetchone()[0],0)
+    self.assertEqual(db.execute('SELECT version FROM workbook').fetchone()[0],1)
