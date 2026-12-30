@@ -1,11 +1,14 @@
-# Database and Excel sync
+# Database and Google Sheets sync
 
-The server SQLite database is the dashboard's active store. It contains typed cell values, the workbook layout needed for export, versioned change history, and the last common sync point. The source Excel workbook stays in Google Drive. Dashboard edits save to SQLite first and sync to Drive every 60 seconds. Direct edits in Excel are imported on the same schedule.
+SQLite is the dashboard's active store. The configured shared workbook is now native Google Sheets. Dashboard edits save to SQLite first, then merge with the Sheet. Direct Sheet edits flow back into SQLite. The worker waits 60 seconds after each completed attempt. Legacy Drive XLSX files remain supported by the adapter.
 
-The sync compares each workbook row against the last common version. Changes on one side flow to the other. If a row changed on both sides, the automatic sync pauses and the dashboard offers **Keep Dashboard version** or **Keep Excel version**. Choosing a version resolves only that row; remaining conflicts stay visible. Sheet names and workbook layout changes on both sides require manual reconciliation and stop the sync rather than risking records.
+Native reads export XLSX into memory for compatibility with the existing accounting code. Native writes patch only changed cells using Sheets batchUpdate, preserve existing layout and update changed named ranges such as SkuList. The native document is never replaced during normal sync. Enable both Drive and Sheets APIs in the service-account project, share only the approved Sheet with the backend account as editor, and set its ID in STUDIO_DRIVE_FILE_ID. STUDIO_EXCEL_SYNC retains its legacy name.
 
-The database uses SQLite WAL, a transaction audit table, optimistic version checks, and private snapshots before writes and on startup. Snapshots are stored under `data/backups`; the initial snapshot and newest 30 are retained. The `data/` folder is a persistent Docker volume. Back it up off the server routinely. Excel export is available from the dashboard header.
+The sync compares each row against the last common version. Independent changes merge; detected conflicting rows wait for **Keep Dashboard version** or **Keep Google Sheets version**. A changed conflict requires a fresh choice. Unsupported sheet/merge changes or new unmatched formats require manual reconciliation. The wire conflict key remains `excel` for compatibility.
 
-The database import is one-time and refuses to overwrite an existing database. It reads only the configured approved Drive workbook and verifies all imported cells before service startup. Direct Excel edits are supported after import. Conflicting edits are never silently chosen.
+Version checks refuse known stale uploads. The final Google version check and Sheets write are not an atomic compare-and-swap with simultaneous Google UI edits; same-cell changes in that small window can still race. Targeted patches protect unrelated cells. This sync is not an atomic customer stock-reservation mechanism.
 
-The dashboard continues to use the workbook's existing formula sheets and layouts for reports. SQLite does not run Excel formula calculations; Excel recalculates formulas when the exported workbook is opened. The current dashboard also retains its existing cached-formula behavior.
+Google Sheets calculates formulas. Successful native sync retains refreshed calculation caches in the SQLite template without creating a business edit when records are unchanged. Dashboard changes can show old report totals until the next successful recalculation/export. Excel export remains an in-memory XLSX download, not a manual sync action.
+
+The database retains its existing WAL, audit and local snapshot behavior; this migration adds no new backup service. Existing records, external-contact order intake and persistent volumes remain in place. The one-time import still refuses to overwrite a database.
+

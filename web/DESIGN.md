@@ -1,0 +1,9 @@
+# Print Studio customer interface
+
+Established approved visual baseline: /home/ubuntu/print-studio-planning/docs/identity-assets/walkthrough-v1/01-homepage.png, 02-guided-order.png, 03-account-checkout-tracking.png. Honor that blue/apricot composition and the later decisions. The user authorized building now and leaving questions for later; do not introduce new approval rounds from design tooling.
+
+Homepage mode: Persuade with an interactive physical-object scene. Workflow mode: Operate. Canvas #F6F8F7; text #1B1D21; action blue #2449D8; apricot #FFAB7D; quiet rules #D4D8DD. DM Sans self-hosted, heavy rounded display and readable regular text. Large left headline, an actual R3F/Rapier grab-and-throw scene to the right, short ordered process beneath. Thin rules, generous calm space, minimal rounded containers. The print-upload CTA opens /print. Mobile stacks headline, action and scene; touch dragging is contained by scene/page edges.
+
+New name/logo, stock, presets, prices and actual customer objects are not invented. Print Studio is a provisional wordmark. All business pages require authentication. UI should not expose implementation notes, AI, internal servers or technical setup details; setup gaps become honest unavailable states with saved work and business support. The 3D homepage examples are code-generated illustrative geometry, never customer files or cropped mockup pixels. Uploaded previews show actual validated originals, separate from the throw scene. No scaling or repair controls. Reduced-motion and unsupported-WebGL fallbacks keep navigation usable.
+
+Filament region fields use the shared FilamentSelect: quiet original-colour marker, full-width selected chip/name/material, one elevated searchable listbox with a swatch per option and a blue selected check. Position the portal within the viewport; preserve touch targets, keyboard access and saved-vs-pending feedback. Native print-preset fields remain unchanged.

@@ -1,0 +1,242 @@
+[
+  {
+    "id": "test-bambu-pla-basic-jade-white",
+    "sku": "TEST-ONLY-JADE-WHITE",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Jade White",
+    "hex": "#FFFFFF",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-magenta",
+    "sku": "TEST-ONLY-MAGENTA",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Magenta",
+    "hex": "#EC008C",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-gold",
+    "sku": "TEST-ONLY-GOLD",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Gold",
+    "hex": "#E4BD68",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-mistletoe-green",
+    "sku": "TEST-ONLY-MISTLETOE-GREEN",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Mistletoe Green",
+    "hex": "#3F8E43",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-red",
+    "sku": "TEST-ONLY-RED",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Red",
+    "hex": "#C12E1F",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-purple",
+    "sku": "TEST-ONLY-PURPLE",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Purple",
+    "hex": "#5E43B7",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-beige",
+    "sku": "TEST-ONLY-BEIGE",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Beige",
+    "hex": "#F7E6DE",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-pink",
+    "sku": "TEST-ONLY-PINK",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Pink",
+    "hex": "#F55A74",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-sunflower-yellow",
+    "sku": "TEST-ONLY-SUNFLOWER-YELLOW",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Sunflower Yellow",
+    "hex": "#FEC600",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-bronze",
+    "sku": "TEST-ONLY-BRONZE",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Bronze",
+    "hex": "#847D48",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-turquoise",
+    "sku": "TEST-ONLY-TURQUOISE",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Turquoise",
+    "hex": "#00B1B7",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-indigo-purple",
+    "sku": "TEST-ONLY-INDIGO-PURPLE",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Indigo Purple",
+    "hex": "#482960",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-light-gray",
+    "sku": "TEST-ONLY-LIGHT-GRAY",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Light Gray",
+    "hex": "#D1D3D5",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-hot-pink",
+    "sku": "TEST-ONLY-HOT-PINK",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Hot Pink",
+    "hex": "#F5547C",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-yellow",
+    "sku": "TEST-ONLY-YELLOW",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Yellow",
+    "hex": "#F4EE2A",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-cocoa-brown",
+    "sku": "TEST-ONLY-COCOA-BROWN",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Cocoa Brown",
+    "hex": "#6F5034",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-cyan",
+    "sku": "TEST-ONLY-CYAN",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Cyan",
+    "hex": "#0086D6",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-blue-grey",
+    "sku": "TEST-ONLY-BLUE-GREY",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Blue Grey",
+    "hex": "#5B6579",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-silver",
+    "sku": "TEST-ONLY-SILVER",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Silver",
+    "hex": "#A6A9AA",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-orange",
+    "sku": "TEST-ONLY-ORANGE",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Orange",
+    "hex": "#FF6A13",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-bright-green",
+    "sku": "TEST-ONLY-BRIGHT-GREEN",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Bright Green",
+    "hex": "#BECF00",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-brown",
+    "sku": "TEST-ONLY-BROWN",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Brown",
+    "hex": "#9D432C",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-blue",
+    "sku": "TEST-ONLY-BLUE",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Blue",
+    "hex": "#0A2989",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-dark-gray",
+    "sku": "TEST-ONLY-DARK-GRAY",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Dark Gray",
+    "hex": "#545454",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-gray",
+    "sku": "TEST-ONLY-GRAY",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Gray",
+    "hex": "#8E9089",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-pumpkin-orange",
+    "sku": "TEST-ONLY-PUMPKIN-ORANGE",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Pumpkin Orange",
+    "hex": "#FF9016",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-bambu-green",
+    "sku": "TEST-ONLY-BAMBU-GREEN",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Bambu Green",
+    "hex": "#00AE42",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-maroon-red",
+    "sku": "TEST-ONLY-MAROON-RED",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Maroon Red",
+    "hex": "#9D2235",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-cobalt-blue",
+    "sku": "TEST-ONLY-COBALT-BLUE",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Cobalt Blue",
+    "hex": "#0056B8",
+    "testOnly": true
+  },
+  {
+    "id": "test-bambu-pla-basic-black",
+    "sku": "TEST-ONLY-BLACK",
+    "material": "Bambu Lab PLA Basic",
+    "color": "Black",
+    "hex": "#000000",
+    "testOnly": true
+  }
+]

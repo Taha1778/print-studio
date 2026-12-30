@@ -1,0 +1,8 @@
+FROM print-studio-dashboard:latest
+USER root
+RUN pip install --no-cache-dir argon2-cffi==25.1.0 "pywebpush>=2.0,<3"
+COPY --chown=1001:1001 studio/shop_api.py studio/shop_notifications.py /app/studio/
+USER 1001:1001
+ENV SHOP_BIND=0.0.0.0 SHOP_PORT=8767
+HEALTHCHECK --interval=30s --timeout=8s --start-period=20s --retries=3 CMD python3 -c "import os,urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8767/internal/shop/v1/health',headers={'Authorization':'Bearer '+os.environ['SHOP_SERVICE_KEY']}),timeout=5)"
+ENTRYPOINT ["python3", "/app/studio/shop_api.py"]
