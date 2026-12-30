@@ -80,6 +80,10 @@ class Messenger:
             db.execute("UPDATE jobs SET status='queued' WHERE status='processing'")
             db.execute("UPDATE replies SET status='uncertain',error='Server restarted during sending; check Instagram before resolving.' WHERE status='sending'")
         os.chmod(self.path, 0o600)
+        # Closing the last WAL connection deletes its log and index, so each idle poll
+        # would recreate both files. One open connection keeps them in place.
+        self.keeper = sqlite3.connect(self.path, timeout=20, check_same_thread=False)
+        self.keeper.execute('SELECT 1 FROM settings').fetchone()
         with self.db() as db:
             identities = db.execute('SELECT platform,customer_id FROM conversations').fetchall()
         for identity in identities:
