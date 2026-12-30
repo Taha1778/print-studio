@@ -1,0 +1,7 @@
+argon2-cffi==25.1.0
+trimesh==5.2.2
+numpy==2.5.5
+lxml>=5.3,<7
+networkx>=3,<4
+
+pywebpush>=2.0,<3

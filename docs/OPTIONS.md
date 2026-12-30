@@ -83,11 +83,11 @@ The desktop rail and mobile dock are web controls. Browser Back/Forward works wi
 
 Current request limits: 4,000 characters per chat turn, 18,000 total, up to 20 supplied turns with alternating roles; HTTP JSON request body is limited to 32,000 bytes. Model calls are serialized. The model/effort/timeout values are source constants in `agent_runner.py`, not `.env` options.
 
-## Excel synchronization
+## Google Sheets synchronization
 
-There is no manual sync button. With sync enabled, the worker attempts a merge every 60 seconds after the previous run completes. The notice reports errors or conflicts.
+Enable both Drive API and Sheets API for a native workbook. `STUDIO_DRIVE_FILE_ID` accepts the native Sheet ID; `STUDIO_EXCEL_SYNC` retains its legacy configuration name. There is no manual sync button. With sync enabled, the worker attempts a merge every 60 seconds after the previous run completes. The notice reports errors or conflicts.
 
-**Review conflicts** opens the conflicting row values. **Keep Dashboard version** selects the database row; **Keep Excel version** selects the Drive row. The choice covers the whole row, and a changed conflict requires a fresh review. **Close** dismisses the dialog without resolving remaining conflicts.
+**Review conflicts** opens the conflicting row values. **Keep Dashboard version** selects the database row; **Keep Google Sheets version** selects the remote spreadsheet row. The choice covers the whole row, and a changed conflict requires a fresh review. **Close** dismisses the dialog without resolving remaining conflicts.
 
 ## Instagram test inbox (`/messages.html`)
 

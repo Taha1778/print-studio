@@ -80,7 +80,7 @@ Sheet-name changes and incompatible layout changes stop synchronization. Avoid r
 
 The server supplies the role prompt, exact editable field names, allowed dropdown values and relevant IDs. A clarification returns without writing. A complete first-turn proposal is summarized and given a server confirmation token. Confirming that unchanged proposal can save without another model call. Tokens expire after 15 minutes, are kept only in memory, and cache successful responses to reduce duplicate writes from retries. After clarification turns, a complete validated draft can save directly.
 
-CLI arguments use `accept-edits`, `gemini-3.8-flash-low` and `--effort low`, with a 60-second CLI print timeout and 70-second process timeout. Requests are serialized. Tool permissions deny file, command, network and MCP tools. The child environment is an allowlist and does not contain Drive, Meta, dashboard or tunnel secrets. The temporary working directory contains only the generated agent definition. The CLI still needs its own account sign-in, and these controls do not make it a separate OS security boundary from the dashboard.
+CLI arguments use `accept-edits`, `gemini-4-hydrogen-low` and `--effort low`, with a 60-second CLI print timeout and 70-second process timeout. Requests are serialized. Tool permissions deny file, command, network and MCP tools. The child environment is an allowlist and does not contain Drive, Meta, dashboard or tunnel secrets. The temporary working directory contains only the generated agent definition. The CLI still needs its own account sign-in, and these controls do not make it a separate OS security boundary from the dashboard.
 
 ## Messaging boundary
 
