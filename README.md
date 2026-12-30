@@ -8,6 +8,7 @@ The dashboard is plain HTML/CSS/JavaScript with a Python HTTP backend. No Node b
 
 - [Design document](docs/DESIGN.md): architecture, components, design choices, data flows, boundaries and limitations.
 - [Options reference](docs/OPTIONS.md): every dashboard control, integration option, environment variable, and service command.
+- [Performance review](docs/PERFORMANCE.md): measured bottlenecks, their causes, fixes and remaining limits.
 - [Deployment guide](SERVER_DEPLOYMENT.md): fresh installation, migration, authentication, HTTPS, backup and recovery.
 - [Workbook guide](WORKBOOK_GUIDE.md): business tables, fields, examples, AR and AP.
 - [Database schema](docs/DATABASE.md): SQL tables, relationships and how to inspect them.

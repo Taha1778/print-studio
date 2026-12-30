@@ -55,6 +55,7 @@ class WorkbookSync:
     def __init__(self, store, drive, write_lock):
         self.store, self.drive, self.write_lock = store, drive, write_lock
         self.run_lock = threading.Lock()
+        self.settled = None  # (database, Drive) versions already known to match.
         with store.connect() as db:
             db.executescript('''
                 CREATE TABLE IF NOT EXISTS sync_state(id INTEGER PRIMARY KEY CHECK(id=1), baseline BLOB NOT NULL,
@@ -80,9 +81,32 @@ class WorkbookSync:
             result.append({**conflict,'database':display(conflict['database']),'excel':display(conflict['excel'])})
         return result
 
+    def _unchanged(self):
+        """Compare versions only. Runs without the write lock, so a slow Drive never blocks a save."""
+        if self.settled is None:
+            return False
+        with self.store.connect() as db:
+            version = str(db.execute('SELECT version FROM workbook WHERE id=1').fetchone()[0])
+        # DriveWorkbook.download() is a metadata request while its version is unchanged.
+        return version == self.settled[0] and str(self.drive.download()[0]) == self.settled[1]
+
     def run(self, resolution=None):
+        with self.run_lock:
+            if resolution is None:
+                try:
+                    if self._unchanged():
+                        with self.store.connect() as db:
+                            db.execute('UPDATE sync_state SET last_sync=? WHERE id=1',
+                                       (dt.datetime.now(dt.timezone.utc).isoformat(),))
+                        return self.status()
+                except Exception:
+                    pass  # The full merge below repeats the request and records any error.
+            self.settled = None
+            return self._merge(resolution)
+
+    def _merge(self, resolution):
         # Shared lock prevents dashboard writes while the merge and its acknowledgements commit.
-        with self.run_lock, self.write_lock, self.store.lock:
+        with self.write_lock, self.store.lock:
             try:
                 with self.store.connect() as db:
                     baseline, decisions = db.execute('SELECT baseline,decisions FROM sync_state WHERE id=1').fetchone()
@@ -126,9 +150,11 @@ class WorkbookSync:
                 if desired == remote_records and layout(chosen) == rl:
                     payload = remote_payload  # Preserve Google-calculated formula caches.
                 # Record database changes first. A failed Drive write is safe to retry against the old baseline.
-                if desired!=local_records or layout(chosen)!=ll:
+                local_changed=desired!=local_records or layout(chosen)!=ll
+                remote_changed=desired!=remote_records or layout(chosen)!=rl
+                if local_changed:
                     self.store.upload(payload,local_version)
-                if desired!=remote_records or layout(chosen)!=rl:
+                if remote_changed:
                     self.drive.upload(payload,remote_version)
                 if getattr(self.drive, "mime_type", None) == "application/vnd.google-apps.spreadsheet":
                     _, calculated = self.drive.download()
@@ -136,6 +162,8 @@ class WorkbookSync:
                 with self.store.connect() as db:
                     db.execute("UPDATE sync_state SET baseline=?,last_sync=?,error=NULL,conflicts='[]',decisions='{}' WHERE id=1",
                                (payload,dt.datetime.now(dt.timezone.utc).isoformat()))
+                if not local_changed and not remote_changed:
+                    self.settled=(str(local_version),str(remote_version))
                 return self.status()
             except ValueError:
                 raise

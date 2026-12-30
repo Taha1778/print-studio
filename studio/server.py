@@ -580,6 +580,10 @@ def question_preview(raw):
 
 
 class Handler(SimpleHTTPRequestHandler):
+    # Send headers and body together: split writes can wait ~40 ms for a delayed ACK.
+    wbufsize = 64 * 1024
+    disable_nagle_algorithm = True
+
     def log_message(self, format, *args):
         if getattr(self, "path", "").startswith("/webhooks/instagram"):
             return
