@@ -10,7 +10,7 @@ What was slow or wasteful on the live 1 GB server, what changed, and the measure
 | Saves could wait on Google | The sync held the write lock while calling Drive | The version check runs without that lock; only a real merge takes it |
 | Idle messaging workers rewrote files all day | Closing the last SQLite connection deletes the WAL files, so about 30 opens per second recreated them | One connection stays open |
 | The shop website's API calls took about 43 ms instead of 2 ms | Headers and body were sent separately; through an SSH tunnel the second part waited for a delayed ACK | Both are sent together |
-| Three health checks used about 8% of a CPU | Each check started Python with `urllib` in all three containers every 30 s | A raw-socket check every 60 s |
+| Health checks were most of the containers' idle CPU once the fixes above were live | Each check started Python with `urllib`, in three containers every 30 s | A raw-socket check every 60 s |
 
 A full merge still runs after a restart, an edit on either side, an error or an unresolved conflict.
 
